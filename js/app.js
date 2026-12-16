@@ -301,7 +301,7 @@ function cameraView() {
   }
 }
 function gallery() {
-  stage.innerHTML = `<div class="split"><div class="panel"><div class="upload-grid">${state.photos.map((p, i) => `<label class="upload-tile" data-tile="${i}">${p ? '<img alt="Photo ' + (i + 1) + '">' : ""}<span>+ Photo ${i + 1}</span><input type="file" accept="image/*" aria-label="Upload photo ${i + 1}" data-upload="${i}"></label>`).join("")}</div><label class="field">Or select up to ${state.photos.length} photos at once<input type="file" accept="image/*" multiple id="multi"></label></div><div class="copy"><p class="eyebrow">03 / GALLERY BOOTH</p><h2>Bring your favorite moments.</h2><p>Fill all ${state.photos.length} slots with your own photos. You can replace any photo before continuing.</p><div id="error" class="error" role="alert"></div><div class="actions">${button("back", "Back")}${button("continue", "Customize →", "primary")}</div></div></div>`;
+  stage.innerHTML = `<div class="split"><div class="panel"><div class="upload-grid">${state.photos.map((p, i) => `<label class="upload-tile" data-tile="${i}">${p ? '<img alt="Photo ' + (i + 1) + '">' : ""}<span>+ Photo ${i + 1}</span><input type="file" accept="image/*" multiple aria-label="Upload one or more photos starting at slot ${i + 1}" data-upload="${i}"></label>`).join("")}</div><label class="field">Or select up to ${state.photos.length} photos at once<input type="file" accept="image/*" multiple="multiple" id="multi" aria-label="Select multiple photos"></label></div><div class="copy"><p class="eyebrow">03 / GALLERY BOOTH</p><h2>Bring your favorite moments.</h2><p>Fill all ${state.photos.length} slots with your own photos. You can replace any photo before continuing.</p><div id="error" class="error" role="alert"></div><div class="actions">${button("back", "Back")}${button("continue", "Customize →", "primary")}</div></div></div>`;
   function refresh() {
     stage.querySelectorAll("[data-tile]").forEach((el) => {
       const p = state.photos[+el.dataset.tile];
@@ -318,17 +318,25 @@ function gallery() {
     $("#continue").disabled = busy || !hasPhotos();
   }
   refresh();
-  async function upload(files, start) {
-    if (busy) return;
+  async function upload(files, start = null) {
+    if (busy || !files?.length) return;
     busy = true;
     refresh();
     const t = token;
     try {
-      for (let j = 0; j < files.length && start + j < state.photos.length; j++) {
+      const targets = start === null
+        ? state.photos.map((p, i) => (p ? -1 : i)).filter((i) => i >= 0)
+        : Array.from({ length: state.photos.length - start }, (_, i) => start + i);
+      const count = Math.min(files.length, targets.length);
+      for (let j = 0; j < count; j++) {
         const photo = await loadImage(files[j]);
         if (t !== token) return;
-        state.photos[start + j] = photo;
-        state.edits[start + j] = defaultEdit();
+        const target = targets[j];
+        state.photos[target] = photo;
+        state.edits[target] = defaultEdit();
+      }
+      if (files.length > targets.length) {
+        toast(`Only ${targets.length} empty slot${targets.length === 1 ? "" : "s"} available.`);
       }
       err("");
     } catch (e) {
@@ -345,7 +353,7 @@ function gallery() {
     .forEach(
       (el) => (el.onchange = () => upload(el.files, +el.dataset.upload)),
     );
-  $("#multi").onchange = (e) => upload(e.target.files, 0);
+  $("#multi").onchange = (e) => upload(e.target.files);
   bind("back", () => go(2));
   bind("continue", () => go(4));
 }

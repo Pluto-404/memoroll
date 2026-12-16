@@ -182,16 +182,16 @@ function filmFilter(ctx, r, scale, name) {
       bloom: 0.035,
     },
     "Flash Pop": {
-      sat: 1.18,
-      contrast: 1.23,
-      black: 2,
+      sat: 0.98,
+      contrast: 1.24,
+      black: 7,
       white: 255,
-      shadow: [-5, -2, 4],
-      light: [9, 5, 1],
-      grain: 12,
+      shadow: [-10, 7, 8],
+      light: [16, 12, 5],
+      grain: 22,
       vignette: 0.24,
-      soft: 0,
-      bloom: 0.08,
+      soft: 0.02,
+      bloom: 0.1,
     },
     "Dreamy Lavender": {
       sat: 0.8,
@@ -284,7 +284,22 @@ function filmFilter(ctx, r, scale, name) {
           (t * (p.white - p.black)) / 255 +
           p.shadow[ch] * sh +
           p.light[ch] * hi;
-        if (flash) t += 12 * (1 - edge) * smooth(20, 180, l);
+        if (flash) {
+          // Disposable-camera style direct flash: bright center, darker edges,
+          // slightly lifted mids, but protects already-white highlights.
+          const dx = i / w - 0.5;
+          const dy = j / h - 0.44;
+          const radial = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / 0.78);
+          const midMask = 1 - 0.72 * smooth(205, 255, l);
+          const subjectFlash = 38 * (0.28 + 0.72 * radial) * midMask;
+          const edgeFalloff = 10 * edge;
+          const shadowLift = 5 * sh * radial;
+          t += subjectFlash + shadowLift - edgeFalloff;
+          // Slight cool/green disposable cast in darker areas while keeping skin/highlights warm.
+          if (ch === 0) t += 2 * hi - 3 * sh;
+          if (ch === 1) t += 4 * sh + 1 * hi;
+          if (ch === 2) t += 3 * sh - 1 * hi;
+        }
         if (glow) {
           const g = glow[k + ch] / 255;
           t += (255 - t) * g * smooth(0.42, 0.95, g) * p.bloom;
