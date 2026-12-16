@@ -35,6 +35,31 @@
       <button class="close" id="close" aria-label="Close">×</button>
       <div id="modalContent"></div>
     </dialog>
+    <dialog id="confirmModal" class="confirm-modal">
+      <div class="confirm-icon">✦</div>
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p id="confirmMessage"></p>
+      <div class="confirm-actions">
+        <button id="confirmNo">Cancel</button>
+        <button id="confirmYes" class="primary">Continue</button>
+      </div>
+    </dialog>
+    <dialog id="filterSheet" class="filter-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div><p class="eyebrow">PHOTO FILTER</p><h2>Pick a look.</h2></div>
+        <button id="filterSheetClose" class="close sheet-close" aria-label="Close">×</button>
+      </div>
+      <div id="filterOptions" class="filter-options"></div>
+    </dialog>
+    <dialog id="frameSheet" class="filter-sheet frame-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div><p class="eyebrow">PHOTO FRAME</p><h2>Pick a frame.</h2></div>
+        <button id="frameSheetClose" class="close sheet-close" aria-label="Close">×</button>
+      </div>
+      <div id="frameOptions" class="frame-options"></div>
+    </dialog>
     <div id="toast" role="status"></div>
   </body>
 </html>

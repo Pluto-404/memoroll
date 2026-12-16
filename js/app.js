@@ -86,6 +86,60 @@ const modal = (html) => {
   $("#modalContent").innerHTML = html;
   $("#modal").showModal();
 };
+const askConfirm = (title, message, confirmText = "Continue") =>
+  new Promise((resolve) => {
+    const dialog = $("#confirmModal");
+    $("#confirmTitle").textContent = title;
+    $("#confirmMessage").textContent = message;
+    $("#confirmYes").textContent = confirmText;
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      dialog.close();
+      resolve(value);
+    };
+    $("#confirmYes").onclick = () => finish(true);
+    $("#confirmNo").onclick = () => finish(false);
+    dialog.oncancel = (event) => {
+      event.preventDefault();
+      finish(false);
+    };
+    dialog.showModal();
+  });
+const openFilterSheet = (current, onPick) => {
+  const dialog = $("#filterSheet");
+  const list = $("#filterOptions");
+  list.innerHTML = Object.keys(filters)
+    .map(
+      (name) =>
+        `<button type="button" class="filter-option ${name === current ? "selected" : ""}" data-filter-option="${name}"><span>${name}</span>${name === current ? "<b>✓</b>" : ""}</button>`,
+    )
+    .join("");
+  list.querySelectorAll("[data-filter-option]").forEach((button) => {
+    button.onclick = () => {
+      onPick(button.dataset.filterOption);
+      dialog.close();
+    };
+  });
+  dialog.showModal();
+};
+const openFrameSheet = (current, onPick) => {
+  const dialog = $("#frameSheet");
+  const list = $("#frameOptions");
+  list.innerHTML = frames
+    .map((frame, index) =>
+      `<button type="button" class="frame-option ${frame === current ? "selected" : ""}" data-frame-option="${index}"><img src="${frame.path}" alt=""><span>${frame.name}</span>${frame === current ? "<b>✓</b>" : ""}</button>`,
+    )
+    .join("");
+  list.querySelectorAll("[data-frame-option]").forEach((button) => {
+    button.onclick = () => {
+      onPick(frames[+button.dataset.frameOption]);
+      dialog.close();
+    };
+  });
+  dialog.showModal();
+};
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function go(n) {
   token++;
@@ -156,7 +210,7 @@ function choose() {
     try {
       await getFrame(target);
       if(t!==token||target!==state.frame||control!==$("#use"))return;
-      if(state.photos.slice(target.slots.length).some(Boolean)&&!confirm("This frame has fewer slots. Remove the extra photos?"))return;
+      if(state.photos.slice(target.slots.length).some(Boolean)&&!(await askConfirm("Change frame?", "This frame has fewer slots. Extra photos will be removed.", "Change frame")))return;
       applyFrame(target);
       go(2);
     } catch(e) {if(t===token&&control===$("#use"))toast(e.message);}
@@ -364,13 +418,7 @@ function edit() {
     return;
   }
   const e = state.edits[selected];
-  stage.innerHTML = `<div class="editor"><div class="preview-side"><p class="eyebrow">YOUR PHOTO STRIP</p><div class="canvas-wrap"><canvas id="previewCanvas" aria-label="Photo strip preview"></canvas></div><p class="hint">Drag a selected photo in the preview or use position sliders.</p></div><div class="panel"><p class="eyebrow">04 / MAKE IT YOURS</p><h2>Little finishing touches.</h2><div class="thumbs">${state.photos.map((_, i) => `<button class="thumb ${i === selected ? "selected" : ""}" data-thumb="${i}" aria-label="Edit photo ${i + 1}"></button>`).join("")}</div><div class="edit-grid"><label class="field">Zoom<input id="zoom" type="range" min="1" max="3" step=".05" value="${e.zoom}"></label><label class="field">Rotate<input id="rotation" type="range" min="-180" max="180" step="1" value="${e.rotation}"></label><label class="field">Horizontal position<input id="x" type="range" min="-100" max="100" value="${e.x}"></label><label class="field">Vertical position<input id="y" type="range" min="-100" max="100" value="${e.y}"></label><label class="field">Filter<select id="filter">${Object.keys(
-    filters,
-  )
-    .map((f) => `<option ${f === e.filter ? "selected" : ""}>${f}</option>`)
-    .join(
-      "",
-    )}</select></label><label class="field">Frame<select id="frame">${frames.map((f, i) => `<option value="${i}" ${f === state.frame ? "selected" : ""}>${f.name}</option>`).join("")}</select></label><label class="field">Caption<input type="text" id="caption" maxlength="42" placeholder="A little memory…"></label><label class="field">Sticker<select id="sticker">${["", "✦", "♡", "☾", "★", "✿", "☺"].map((s) => `<option value="${s}" ${s === state.sticker ? "selected" : ""}>${s || "None"}</option>`).join("")}</select></label></div><div class="inline"><label><input type="checkbox" id="date" ${state.date ? "checked" : ""}> Add date</label><button class="link" id="reset">Reset photo</button><button class="link" id="retake">Retake</button><label class="link" style="cursor:pointer">Replace photo<input id="replace" type="file" accept="image/*" hidden></label></div><div id="error" class="error" role="alert"></div><div class="actions">${button("back", "Back")}${button("print", "Print my memories →", "primary")}</div></div></div>`;
+  stage.innerHTML = `<div class="editor"><div class="preview-side"><p class="eyebrow">YOUR PHOTO STRIP</p><div class="mobile-active-preview"><div class="active-preview-wrap"><canvas id="activePreviewCanvas" aria-label="Selected photo preview"></canvas></div><button type="button" class="link full-strip-toggle" id="fullStripToggle">View Full Strip</button></div><div class="canvas-wrap full-strip-wrap"><canvas id="previewCanvas" aria-label="Photo strip preview"></canvas></div><p class="hint">Drag a selected photo in the preview or use position sliders.</p></div><div class="panel editor-panel"><p class="eyebrow">04 / MAKE IT YOURS</p><h2>Little finishing touches.</h2><div class="thumbs">${state.photos.map((_, i) => `<button class="thumb ${i === selected ? "selected" : ""}" data-thumb="${i}" aria-label="Edit photo ${i + 1}"></button>`).join("")}</div><div class="editor-tabs" role="tablist"><button type="button" class="editor-tab active" data-editor-tab="adjust">Adjust</button><button type="button" class="editor-tab" data-editor-tab="style">Style</button><button type="button" class="editor-tab" data-editor-tab="text">Text</button></div><div class="edit-grid"><div class="edit-group active" data-edit-group="adjust"><label class="field">Zoom<input id="zoom" type="range" min="1" max="3" step=".05" value="${e.zoom}"></label><label class="field">Rotate<input id="rotation" type="range" min="-180" max="180" step="1" value="${e.rotation}"></label><label class="field">Horizontal position<input id="x" type="range" min="-100" max="100" value="${e.x}"></label><label class="field">Vertical position<input id="y" type="range" min="-100" max="100" value="${e.y}"></label></div><div class="edit-group" data-edit-group="style"><div class="field filter-field"><span>Filter</span><select id="filter">${Object.keys(filters).map((f) => `<option ${f === e.filter ? "selected" : ""}>${f}</option>`).join("")}</select><button type="button" id="filterPicker" class="select-replacement" aria-haspopup="dialog">${e.filter}<span>⌄</span></button></div><div class="field frame-field"><span>Frame</span><select id="frame">${frames.map((f, i) => `<option value="${i}" ${f === state.frame ? "selected" : ""}>${f.name}</option>`).join("")}</select><button type="button" id="framePickerMobile" class="select-replacement" aria-haspopup="dialog">${state.frame.name}<span>⌄</span></button></div></div><div class="edit-group" data-edit-group="text"><label class="field">Caption<input type="text" id="caption" maxlength="42" placeholder="A little memory…"></label><label class="field">Sticker<select id="sticker">${["", "✦", "♡", "☾", "★", "✿", "☺"].map((s) => `<option value="${s}" ${s === state.sticker ? "selected" : ""}>${s || "None"}</option>`).join("")}</select></label><div class="inline text-tools"><label><input type="checkbox" id="date" ${state.date ? "checked" : ""}> Add date</label></div></div></div><div class="inline editor-utilities"><button class="link" id="reset">Reset photo</button><button class="link" id="retake">Retake</button><label class="link" style="cursor:pointer">Replace photo<input id="replace" type="file" accept="image/*" hidden></label></div><div id="error" class="error" role="alert"></div><div class="actions">${button("back", "Back")}${button("print", "Print my memories →", "primary")}</div></div></div>`;
   $("#caption").value = state.caption;
   if(!state.frame.footer){
     for(const id of ["caption","date","sticker"])$("#"+id).disabled=true;
@@ -379,13 +427,24 @@ function edit() {
   }
   fillThumbs();
   const t = token,
-    canvas = $("#previewCanvas");
+    canvas = $("#previewCanvas"),
+    activeCanvas = $("#activePreviewCanvas");
   let renderID = 0, changingFrame=false;
+  function drawActivePreview(){
+    if(!activeCanvas || !canvas.width || !state.frame.slots[selected]) return;
+    const slot=state.frame.slots[selected], sx=canvas.width/state.frame.width, sy=canvas.height/state.frame.height;
+    const x=Math.max(0,Math.round(slot.x*sx)), y=Math.max(0,Math.round(slot.y*sy));
+    const w=Math.max(1,Math.min(canvas.width-x,Math.round(slot.w*sx))), h=Math.max(1,Math.min(canvas.height-y,Math.round(slot.h*sy)));
+    const maxW=760, scale=Math.min(1,maxW/w);
+    activeCanvas.width=Math.max(1,Math.round(w*scale)); activeCanvas.height=Math.max(1,Math.round(h*scale));
+    const ac=activeCanvas.getContext("2d"); ac.clearRect(0,0,activeCanvas.width,activeCanvas.height); ac.imageSmoothingEnabled=true; ac.imageSmoothingQuality="high";
+    ac.drawImage(canvas,x,y,w,h,0,0,activeCanvas.width,activeCanvas.height);
+  }
   async function draw() {
     const id = ++renderID;
     try {
       const f = await getFrame(state.frame);
-      if (t === token && id === renderID && canvas.isConnected) {render(canvas, state, f, 0.35); err("");}
+      if (t === token && id === renderID && canvas.isConnected) {render(canvas, state, f, 0.35); drawActivePreview(); err("");}
     } catch(e) {
       if (t === token && canvas.isConnected) err(e.message);
     }
@@ -398,6 +457,15 @@ function edit() {
         edit();
       }),
   );
+  stage.querySelectorAll("[data-editor-tab]").forEach((tab)=>tab.onclick=()=>{
+    const name=tab.dataset.editorTab;
+    stage.querySelectorAll("[data-editor-tab]").forEach((x)=>x.classList.toggle("active",x===tab));
+    stage.querySelectorAll("[data-edit-group]").forEach((x)=>x.classList.toggle("active",x.dataset.editGroup===name));
+  });
+  bind("fullStripToggle",()=>{
+    const side=stage.querySelector(".preview-side"), showing=side.classList.toggle("show-full-strip");
+    $("#fullStripToggle").textContent=showing?"Focus Selected Photo":"View Full Strip";
+  });
   ["zoom", "rotation", "x", "y"].forEach(
     (k) =>
       ($("#" + k).oninput = (v) => {
@@ -407,26 +475,44 @@ function edit() {
   );
   $("#filter").onchange = (v) => {
     e.filter = v.target.value;
+    $("#filterPicker").childNodes[0].nodeValue = e.filter;
     draw();
   };
-  $("#frame").onchange = async (v) => {
-    if(changingFrame)return;
-    const control=v.target, target=frames[+control.value];
-    changingFrame=true;
-    control.disabled=true;
-    $("#print").disabled=true;
+  bind("filterPicker", () =>
+    openFilterSheet(e.filter, (name) => {
+      e.filter = name;
+      $("#filter").value = name;
+      $("#filterPicker").childNodes[0].nodeValue = name;
+      draw();
+    }),
+  );
+  async function changeFrame(target, control = $("#frame")) {
+    if (changingFrame || !target || target === state.frame) return;
+    changingFrame = true;
+    if (control) control.disabled = true;
+    $("#print").disabled = true;
     try {
       await getFrame(target);
-      if(t!==token||!canvas.isConnected)return;
-      if(state.photos.slice(target.slots.length).some(Boolean)&&!confirm("This frame has fewer slots. Remove the extra photos?"))return;
+      if (t !== token || !canvas.isConnected) return;
+      if (state.photos.slice(target.slots.length).some(Boolean) &&
+          !(await askConfirm("Change frame?", "This frame has fewer slots. Extra photos will be removed.", "Change frame"))) return;
       applyFrame(target);
-      if(!hasPhotos()){mode="gallery";go(3);}
+      if (!hasPhotos()) { mode = "gallery"; go(3); }
       else edit();
-    } catch(e){if(t===token&&canvas.isConnected)err(e.message);}
-    finally {
-      if(canvas.isConnected){control.disabled=false;control.value=frames.indexOf(state.frame);$("#print").disabled=false;changingFrame=false;}
+    } catch (e) {
+      if (t === token && canvas.isConnected) err(e.message);
+    } finally {
+      if (canvas.isConnected) {
+        if (control) { control.disabled = false; control.value = frames.indexOf(state.frame); }
+        $("#print").disabled = false;
+        changingFrame = false;
+      }
     }
-  };
+  }
+  $("#frame").onchange = (v) => changeFrame(frames[+v.target.value], v.target);
+  bind("framePickerMobile", () =>
+    openFrameSheet(state.frame, (target) => changeFrame(target)),
+  );
   $("#caption").oninput = (v) => {
     state.caption = v.target.value;
     draw();
@@ -448,41 +534,13 @@ function edit() {
     mode = "camera";
     go(3);
   });
-  $("#replace").onchange = async (v) => {
-    try {
-      const p = await loadImage(v.target.files[0]);
-      if (t !== token) return;
-      state.photos[selected] = p;
-      state.edits[selected] = defaultEdit();
-      edit();
-    } catch {
-      if (t === token) err("Cannot open photo.");
-    }
-  };
+  $("#replace").onchange=async(v)=>{if(!v.target.files[0])return;try{state.photos[selected]=await loadImage(v.target.files[0]);state.edits[selected]=defaultEdit();edit();}catch(e){err(e.message)}};
   bind("back", () => go(3));
-  bind("print", () => {if(!changingFrame&&hasPhotos())go(5);});
-  let drag = null;
-  canvas.style.touchAction = "none";
-  canvas.onpointerdown = (v) => {
-    const r = canvas.getBoundingClientRect(),
-      x = ((v.clientX - r.left) / r.width) * state.frame.width,
-      y = ((v.clientY - r.top) / r.height) * state.frame.height,
-      i = state.frame.slots.findIndex(
-        (s) => x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h,
-      );
-    if (changingFrame || i !== selected) return;
-    drag = { x: v.clientX, y: v.clientY, ex: e.x, ey: e.y };
-    canvas.setPointerCapture(v.pointerId);
-  };
-  canvas.onpointermove = (v) => {
-    if (!drag) return;
-    e.x = Math.max(-100, Math.min(100, drag.ex + (v.clientX - drag.x) * 2));
-    e.y = Math.max(-100, Math.min(100, drag.ey + (v.clientY - drag.y) * 2));
-    $("#x").value = e.x;
-    $("#y").value = e.y;
-    draw();
-  };
-  canvas.onpointerup = canvas.onpointercancel = () => (drag = null);
+  bind("print", () => go(5));
+  let dragging=false,lastX=0,lastY=0;
+  canvas.onpointerdown=(v)=>{const r=canvas.getBoundingClientRect(),x=((v.clientX-r.left)/r.width)*state.frame.width,y=((v.clientY-r.top)/r.height)*state.frame.height,i=state.frame.slots.findIndex((s)=>x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h);if(i>=0){selected=i;lastX=v.clientX;lastY=v.clientY;dragging=true;canvas.setPointerCapture(v.pointerId)}};
+  canvas.onpointermove=(v)=>{if(!dragging)return;const r=canvas.getBoundingClientRect(),slot=state.frame.slots[selected],edit=state.edits[selected],dx=(v.clientX-lastX)/r.width*state.frame.width,dy=(v.clientY-lastY)/r.height*state.frame.height;edit.x=Math.max(-100,Math.min(100,edit.x+dx/slot.w*100));edit.y=Math.max(-100,Math.min(100,edit.y+dy/slot.h*100));lastX=v.clientX;lastY=v.clientY;draw()};
+  canvas.onpointerup=canvas.onpointercancel=()=>dragging=false;
 }
 function printing() {
   stage.innerHTML = `<div class="split"><div class="machine printer"><div class="marquee">✦ PRINTING ✦</div><div class="paper-exit"><canvas id="paper"></canvas></div><div class="machine-bottom"><span><i class="lamp"></i> PRINT IN PROGRESS</span><span>${state.session}</span></div></div><div class="copy"><p class="eyebrow">05 / THE GOOD PART</p><h2>Printing your memories…</h2><p>Your little strip is coming out of the machine. No ink, no waiting in line, just good memories.</p>${button("skip", "Skip animation →")}</div></div>`;
@@ -543,8 +601,8 @@ function collect() {
     }
   });
   bind("edit", () => go(4));
-  bind("restart", () => {
-    if (confirm("Start a new session? Unsaved photos will be cleared.")) {
+  bind("restart", async () => {
+    if (await askConfirm("Start a new session?", "Unsaved photos from this session will be cleared.", "Start new session")) {
       state = fresh();
       selected = 0;
       retake = -1;
@@ -592,6 +650,8 @@ bind("privacy", () =>
   ),
 );
 bind("close", () => $("#modal").close());
+bind("filterSheetClose", () => $("#filterSheet").close());
+bind("frameSheetClose", () => $("#frameSheet").close());
 document.addEventListener(
   "click",
   (event) => {

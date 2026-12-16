@@ -6,6 +6,7 @@ export const filters = {
   Lily: "none",
   "Soft Film": "none",
   "Flash Pop": "none",
+  "Warm Flash": "none",
   "Dreamy Lavender": "none",
   "VHS Purple": "none",
   Vintage: "sepia(.32) saturate(.76) contrast(.94)",
@@ -64,6 +65,7 @@ function advancedFilter(ctx, r, scale, name) {
       "Lily",
       "Soft Film",
       "Flash Pop",
+      "Warm Flash",
       "Dreamy Lavender",
       "VHS Purple",
     ].includes(name)
@@ -193,6 +195,18 @@ function filmFilter(ctx, r, scale, name) {
       soft: 0.02,
       bloom: 0.1,
     },
+    "Warm Flash": {
+      sat: 1.08,
+      contrast: 1.08,
+      black: 5,
+      white: 255,
+      shadow: [3, 1, -2],
+      light: [13, 8, 2],
+      grain: 4,
+      vignette: 0.055,
+      soft: 0.025,
+      bloom: 0.075,
+    },
     "Dreamy Lavender": {
       sat: 0.8,
       contrast: 0.88,
@@ -220,7 +234,8 @@ function filmFilter(ctx, r, scale, name) {
   };
   const p = configs[name],
     vhs = name === "VHS Purple",
-    flash = name === "Flash Pop";
+    flash = name === "Flash Pop",
+    warmFlash = name === "Warm Flash";
   // Low-frequency light diffusion, separate from fine detail.
   let glow = null;
   if (p.bloom) {
@@ -299,6 +314,18 @@ function filmFilter(ctx, r, scale, name) {
           if (ch === 0) t += 2 * hi - 3 * sh;
           if (ch === 1) t += 4 * sh + 1 * hi;
           if (ch === 2) t += 3 * sh - 1 * hi;
+        }
+        if (warmFlash) {
+          // Natural warm direct flash: brighter center, gentle falloff, warm skin/highlights.
+          const dx = i / w - 0.5;
+          const dy = j / h - 0.45;
+          const radial = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / 0.9);
+          const protectWhite = 1 - 0.82 * smooth(215, 255, l);
+          const direct = 30 * (0.38 + 0.62 * radial) * protectWhite;
+          t += direct + 4 * sh * radial - 2.5 * edge;
+          if (ch === 0) t += 7 * hi + 4 * radial;
+          if (ch === 1) t += 3 * hi + 1.5 * radial;
+          if (ch === 2) t -= 3 * hi + 2 * radial;
         }
         if (glow) {
           const g = glow[k + ch] / 255;
