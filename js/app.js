@@ -65,6 +65,7 @@ const names = [
 ];
 const button = (id, text, cls = "") =>
   `<button id="${id}" class="${cls}">${text}</button>`;
+const frameSrc = (frame) => frame.preview || frame.path || "";
 const machine = (content = "", open = false) =>
   `<div class="machine"><div class="marquee">✦ PHOTO CLUB ✦</div><div class="window ${open ? "open" : ""}">${content}<div class="curtain left"></div><div class="curtain right"></div></div><div class="slot"></div><div class="machine-bottom"><span><i class="lamp"></i> READY</span><span>MEMOROLL / 01</span></div></div>`;
 const bind = (id, fn) => {
@@ -129,7 +130,7 @@ const openFrameSheet = (current, onPick) => {
   const list = $("#frameOptions");
   list.innerHTML = frames
     .map((frame, index) =>
-      `<button type="button" class="frame-option ${frame === current ? "selected" : ""}" data-frame-option="${index}"><img src="${frame.path}" alt=""><span>${frame.name}</span>${frame === current ? "<b>✓</b>" : ""}</button>`,
+      `<button type="button" class="frame-option ${frame === current ? "selected" : ""}" data-frame-option="${index}"><img src="${frameSrc(frame)}" alt=""><span>${frame.name}</span>${frame === current ? "<b>✓</b>" : ""}</button>`,
     )
     .join("");
   list.querySelectorAll("[data-frame-option]").forEach((button) => {
@@ -188,7 +189,7 @@ function welcome() {
   });
 }
 function choose() {
-  stage.innerHTML = `<div class="split">${machine(`<img class="frame-preview" src="${state.frame.path}" alt="${state.frame.name} preview">`, true)}<div class="copy"><p class="eyebrow">01 / PICK YOUR MOOD</p><h2>Choose your frame.</h2><p>${state.frame.description}</p><div class="frame-picker">${frames.map((f, i) => `<button class="frame-choice ${state.frame === f ? "selected" : ""}" data-frame="${i}" aria-pressed="${state.frame === f}"><img src="${f.path}" alt=""><span>${f.name}</span></button>`).join("")}</div><div class="inline">${button("prev", "← Previous")}${button("next", "Next →")}${button("preview", "⛶ Preview")}</div><div class="actions">${button("back", "Back")}${button("use", "Use this frame →", "primary")}</div></div></div>`;
+  stage.innerHTML = `<div class="split">${machine(`<img class="frame-preview" src="${frameSrc(state.frame)}" alt="${state.frame.name} preview">`, true)}<div class="copy"><p class="eyebrow">01 / PICK YOUR MOOD</p><h2>Choose your frame.</h2><p>${state.frame.description}</p><div class="frame-picker">${frames.map((f, i) => `<button class="frame-choice ${state.frame === f ? "selected" : ""}" data-frame="${i}" aria-pressed="${state.frame === f}"><img src="${frameSrc(f)}" alt=""><span>${f.name}</span></button>`).join("")}</div><div class="inline">${button("prev", "← Previous")}${button("next", "Next →")}${button("preview", "⛶ Preview")}</div><div class="actions">${button("back", "Back")}${button("use", "Use this frame →", "primary")}</div></div></div>`;
   function pick(i) {
     state.frame = frames[(i + frames.length) % frames.length];
     choose();
@@ -200,7 +201,7 @@ function choose() {
   bind("next", () => pick(frames.indexOf(state.frame) + 1));
   bind("preview", () =>
     modal(
-      `<h2>${state.frame.name}</h2><div class="center"><img class="result-img" src="${state.frame.path}" alt="Frame preview"></div>`,
+      `<h2>${state.frame.name}</h2><div class="center"><img class="result-img" src="${frameSrc(state.frame)}" alt="Frame preview"></div>`,
     ),
   );
   bind("back", () => go(0));

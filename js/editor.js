@@ -44,6 +44,13 @@ export async function loadImage(file) {
 }
 const assets = new Map();
 export async function getFrame(frame) {
+  if (frame.noFrame) {
+    frame.width = 1200;
+    frame.height = 1500;
+    frame.slots = [{ x: 0, y: 0, w: 1200, h: 1500 }];
+    frame.footer = null;
+    return null;
+  }
   const key=frame.path;
   if (!assets.has(key)) {
     const pending=(async()=>{
@@ -381,7 +388,7 @@ export function render(canvas, state, frameImage, scale = 1) {
     c.restore();
     if (photo) advancedFilter(c, r, scale, e.filter);
   });
-  c.drawImage(frameImage, 0, 0, WIDTH, HEIGHT);
+  if (frameImage) c.drawImage(frameImage, 0, 0, WIDTH, HEIGHT);
   // Preserve the existing strip typography and fit other layout footers.
   if(!footer)return;
   c.fillStyle=state.frame.ink;

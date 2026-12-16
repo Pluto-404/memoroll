@@ -48,6 +48,10 @@ export const frames = [
   {id:"classic-grid", name:"Classic Grid", description:"Four memories · a classic two-by-two print", path:"assets/frames/classic-grid.png", ink:"#243b64"},
   {id:"strawberry-grid", name:"Strawberry Milk Grid", description:"Four sweet moments · a strawberry two-by-two print", path:"assets/frames/strawberry-grid.png", ink:"#9b3d59"},
   {id:"lavender-grid", name:"Lavender Dream Grid", description:"Four dreamy moments · a lavender two-by-two print", path:"assets/frames/lavender-grid.png", ink:"#65518e"},
+  {id:"single-retro-blue", name:"Single Retro Blue", description:"One photo · classic Retro Blue portrait frame", path:"assets/frames/single-retro-blue.png", ink:"#243b64"},
+  {id:"single-strawberry-milk", name:"Single Strawberry Milk", description:"One photo · sweet Strawberry Milk portrait frame", path:"assets/frames/single-strawberry-milk.png", ink:"#9b3d59"},
+  {id:"single-lavender-dream", name:"Single Lavender Dream", description:"One photo · soft Lavender Dream portrait frame", path:"assets/frames/single-lavender-dream.png", ink:"#65518e"},
+  {id:"no-frame", name:"No Frame", description:"One clean 4:5 photo · full editing without a decorative frame", path:null, preview:"assets/frames/no-frame-preview.png", ink:"#243b64", noFrame:true},
 ];
 
 
