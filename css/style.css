@@ -494,6 +494,26 @@ p {
   width: 100%;
   accent-color: var(--navy);
 }
+
+/* Per-photo light controls */
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.field-row output {
+  min-width: 34px;
+  padding: 2px 7px;
+  border: 1px solid #c3cbd8;
+  border-radius: 999px;
+  background: #f8f5ee;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+}
+
 select,
 input[type="text"] {
   border: 1px solid #aab6c9;
@@ -1240,4 +1260,11 @@ dialog::backdrop {
   }
   .editor-utilities .link { font-size: 12px; }
   .editor .actions { margin-top: 9px; }
+}
+
+
+@media (max-width: 420px) {
+  .edit-group[data-edit-group="adjust"] { gap: 3px 9px; }
+  .edit-group[data-edit-group="adjust"] .field { margin: 3px 0; }
+  .field-row output { min-width: 31px; padding: 1px 6px; font-size: 10px; }
 }

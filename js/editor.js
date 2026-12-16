@@ -20,6 +20,8 @@ export const defaultEdit = () => ({
   x: 0,
   y: 0,
   rotation: 0,
+  brightness: 0,
+  contrast: 0,
   filter: "Original",
 });
 export async function loadImage(file) {
@@ -369,7 +371,10 @@ export function render(canvas, state, frameImage, scale = 1) {
       c.rotate(a);
       const dx = (Math.max(0, (w - needW) / 2) * e.x) / 100,
         dy = (Math.max(0, (h - needH) / 2) * e.y) / 100;
-      c.filter = filters[e.filter] || "none";
+      const presetFilter = filters[e.filter] || "none";
+      const brightness = Math.max(0.1, 1 + (Number(e.brightness) || 0) / 100);
+      const contrast = Math.max(0.1, 1 + (Number(e.contrast) || 0) / 100);
+      c.filter = [presetFilter !== "none" ? presetFilter : "", `brightness(${brightness})`, `contrast(${contrast})`].filter(Boolean).join(" ");
       c.drawImage(photo, -w / 2 + dx, -h / 2 + dy, w, h);
       c.filter = "none";
     }
