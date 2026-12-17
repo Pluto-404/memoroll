@@ -51,6 +51,8 @@ export const frames = [
   {id:"single-retro-blue", name:"Single Retro Blue", description:"One photo · classic Retro Blue portrait frame", path:"assets/frames/single-retro-blue.png", ink:"#243b64"},
   {id:"single-strawberry-milk", name:"Single Strawberry Milk", description:"One photo · sweet Strawberry Milk portrait frame", path:"assets/frames/single-strawberry-milk.png", ink:"#9b3d59"},
   {id:"single-lavender-dream", name:"Single Lavender Dream", description:"One photo · soft Lavender Dream portrait frame", path:"assets/frames/single-lavender-dream.png", ink:"#65518e"},
+  {id:"classic-duo-horizontal", name:"Classic Duo Horizontal", description:"Two memories · a classic side-by-side print", path:"assets/frames/classic-duo-horizontal.png", ink:"#243b64"},
+  {id:"classic-duo-vertical", name:"Classic Duo Vertical", description:"Two memories · a classic stacked print", path:"assets/frames/classic-duo-vertical.png", ink:"#243b64"},
   {id:"no-frame", name:"No Frame", description:"One clean 4:5 photo · full editing without a decorative frame", path:null, preview:"assets/frames/no-frame-preview.png", ink:"#243b64", noFrame:true},
 ];
 
