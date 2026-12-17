@@ -1268,3 +1268,16 @@ dialog::backdrop {
   .edit-group[data-edit-group="adjust"] .field { margin: 3px 0; }
   .field-row output { min-width: 31px; padding: 1px 6px; font-size: 10px; }
 }
+
+/* PWA + drag-to-reorder polish */
+#addHome[hidden] { display: none !important; }
+.reorder-hint { margin: -2px 0 8px; font-size: .78rem; }
+.reorder-thumbs .thumb { cursor: grab; touch-action: none; transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease; }
+.reorder-thumbs .thumb:active { cursor: grabbing; }
+.reorder-thumbs .thumb.dragging { opacity: .55; transform: scale(.96); }
+.reorder-thumbs .thumb.drag-over { outline: 3px solid var(--gold, #efbe4f); outline-offset: 3px; transform: translateY(-2px); }
+@media (max-width: 760px) {
+  #addHome { max-width: 150px; white-space: normal; line-height: 1.05; }
+  .reorder-hint { text-align: center; margin-top: 2px; }
+  .reorder-thumbs .thumb { min-height: 62px; }
+}

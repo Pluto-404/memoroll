@@ -9,6 +9,12 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Memoroll — Your little photo club</title>
+    <meta name="theme-color" content="#1f3e6b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Memoroll" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
     <link rel="stylesheet" href="css/style.css" />
     <script type="module" src="js/app.js"></script>
   </head>
@@ -19,6 +25,7 @@
         <button id="sound" class="quiet" aria-pressed="true">♫ Sound on</button
         ><button id="music" class="quiet" aria-pressed="false">Music off</button
         ><button id="full" class="quiet">⛶ <span>Fullscreen</span></button
+        ><button id="addHome" class="quiet">Add to Home Screen</button
         ><button id="help" class="quiet">How to use</button>
       </div>
     </header>

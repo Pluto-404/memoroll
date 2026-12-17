@@ -13,7 +13,8 @@ let step = 0,
   busy = false,
   mode = "gallery",
   toastTimer,
-  printTimer;
+  printTimer,
+  deferredHomePrompt = null;
 const pref = (k, d) => {
     try {
       return JSON.parse(localStorage.getItem("memoroll-" + k)) ?? d;
@@ -419,7 +420,7 @@ function edit() {
     return;
   }
   const e = state.edits[selected];
-  stage.innerHTML = `<div class="editor"><div class="preview-side"><p class="eyebrow">YOUR PHOTO STRIP</p><div class="mobile-active-preview"><div class="active-preview-wrap"><canvas id="activePreviewCanvas" aria-label="Selected photo preview"></canvas></div><button type="button" class="link full-strip-toggle" id="fullStripToggle">View Full Strip</button></div><div class="canvas-wrap full-strip-wrap"><canvas id="previewCanvas" aria-label="Photo strip preview"></canvas></div><p class="hint">Drag a selected photo in the preview or use position sliders.</p></div><div class="panel editor-panel"><p class="eyebrow">04 / MAKE IT YOURS</p><h2>Little finishing touches.</h2><div class="thumbs">${state.photos.map((_, i) => `<button class="thumb ${i === selected ? "selected" : ""}" data-thumb="${i}" aria-label="Edit photo ${i + 1}"></button>`).join("")}</div><div class="editor-tabs" role="tablist"><button type="button" class="editor-tab active" data-editor-tab="adjust">Adjust</button><button type="button" class="editor-tab" data-editor-tab="style">Style</button><button type="button" class="editor-tab" data-editor-tab="text">Text</button></div><div class="edit-grid"><div class="edit-group active" data-edit-group="adjust"><label class="field">Zoom<input id="zoom" type="range" min="1" max="3" step=".05" value="${e.zoom}"></label><label class="field">Rotate<input id="rotation" type="range" min="-180" max="180" step="1" value="${e.rotation}"></label><label class="field">Horizontal position<input id="x" type="range" min="-100" max="100" value="${e.x}"></label><label class="field">Vertical position<input id="y" type="range" min="-100" max="100" value="${e.y}"></label><label class="field"><span class="field-row"><span>Brightness</span><output id="brightnessValue">${e.brightness ?? 0}</output></span><input id="brightness" type="range" min="-40" max="40" step="1" value="${e.brightness ?? 0}"></label><label class="field"><span class="field-row"><span>Contrast</span><output id="contrastValue">${e.contrast ?? 0}</output></span><input id="contrast" type="range" min="-40" max="40" step="1" value="${e.contrast ?? 0}"></label></div><div class="edit-group" data-edit-group="style"><div class="field filter-field"><span>Filter</span><select id="filter">${Object.keys(filters).map((f) => `<option ${f === e.filter ? "selected" : ""}>${f}</option>`).join("")}</select><button type="button" id="filterPicker" class="select-replacement" aria-haspopup="dialog">${e.filter}<span>⌄</span></button></div><div class="field frame-field"><span>Frame</span><select id="frame">${frames.map((f, i) => `<option value="${i}" ${f === state.frame ? "selected" : ""}>${f.name}</option>`).join("")}</select><button type="button" id="framePickerMobile" class="select-replacement" aria-haspopup="dialog">${state.frame.name}<span>⌄</span></button></div></div><div class="edit-group" data-edit-group="text"><label class="field">Caption<input type="text" id="caption" maxlength="42" placeholder="A little memory…"></label><label class="field">Sticker<select id="sticker">${["", "✦", "♡", "☾", "★", "✿", "☺"].map((s) => `<option value="${s}" ${s === state.sticker ? "selected" : ""}>${s || "None"}</option>`).join("")}</select></label><div class="inline text-tools"><label><input type="checkbox" id="date" ${state.date ? "checked" : ""}> Add date</label></div></div></div><div class="inline editor-utilities"><button class="link" id="reset">Reset photo</button><button class="link" id="retake">Retake</button><label class="link" style="cursor:pointer">Replace photo<input id="replace" type="file" accept="image/*" hidden></label></div><div id="error" class="error" role="alert"></div><div class="actions">${button("back", "Back")}${button("print", "Print my memories →", "primary")}</div></div></div>`;
+  stage.innerHTML = `<div class="editor"><div class="preview-side"><p class="eyebrow">YOUR PHOTO STRIP</p><div class="mobile-active-preview"><div class="active-preview-wrap"><canvas id="activePreviewCanvas" aria-label="Selected photo preview"></canvas></div><button type="button" class="link full-strip-toggle" id="fullStripToggle">View Full Strip</button></div><div class="canvas-wrap full-strip-wrap"><canvas id="previewCanvas" aria-label="Photo strip preview"></canvas></div><p class="hint">Drag a selected photo in the preview or use position sliders.</p></div><div class="panel editor-panel"><p class="eyebrow">04 / MAKE IT YOURS</p><h2>Little finishing touches.</h2><div class="thumbs reorder-thumbs">${state.photos.map((_, i) => `<button class="thumb ${i === selected ? "selected" : ""}" draggable="true" data-thumb="${i}" aria-label="Edit photo ${i + 1}; drag to reorder"></button>`).join("")}</div>${state.photos.length > 1 ? `<p class="hint reorder-hint">Drag photos to change their order.</p>` : ""}<div class="editor-tabs" role="tablist"><button type="button" class="editor-tab active" data-editor-tab="adjust">Adjust</button><button type="button" class="editor-tab" data-editor-tab="style">Style</button><button type="button" class="editor-tab" data-editor-tab="text">Text</button></div><div class="edit-grid"><div class="edit-group active" data-edit-group="adjust"><label class="field">Zoom<input id="zoom" type="range" min="1" max="3" step=".05" value="${e.zoom}"></label><label class="field">Rotate<input id="rotation" type="range" min="-180" max="180" step="1" value="${e.rotation}"></label><label class="field">Horizontal position<input id="x" type="range" min="-100" max="100" value="${e.x}"></label><label class="field">Vertical position<input id="y" type="range" min="-100" max="100" value="${e.y}"></label><label class="field"><span class="field-row"><span>Brightness</span><output id="brightnessValue">${e.brightness ?? 0}</output></span><input id="brightness" type="range" min="-40" max="40" step="1" value="${e.brightness ?? 0}"></label><label class="field"><span class="field-row"><span>Contrast</span><output id="contrastValue">${e.contrast ?? 0}</output></span><input id="contrast" type="range" min="-40" max="40" step="1" value="${e.contrast ?? 0}"></label></div><div class="edit-group" data-edit-group="style"><div class="field filter-field"><span>Filter</span><select id="filter">${Object.keys(filters).map((f) => `<option ${f === e.filter ? "selected" : ""}>${f}</option>`).join("")}</select><button type="button" id="filterPicker" class="select-replacement" aria-haspopup="dialog">${e.filter}<span>⌄</span></button></div><div class="field frame-field"><span>Frame</span><select id="frame">${frames.map((f, i) => `<option value="${i}" ${f === state.frame ? "selected" : ""}>${f.name}</option>`).join("")}</select><button type="button" id="framePickerMobile" class="select-replacement" aria-haspopup="dialog">${state.frame.name}<span>⌄</span></button></div></div><div class="edit-group" data-edit-group="text"><label class="field">Caption<input type="text" id="caption" maxlength="42" placeholder="A little memory…"></label><label class="field">Sticker<select id="sticker">${["", "✦", "♡", "☾", "★", "✿", "☺"].map((s) => `<option value="${s}" ${s === state.sticker ? "selected" : ""}>${s || "None"}</option>`).join("")}</select></label><div class="inline text-tools"><label><input type="checkbox" id="date" ${state.date ? "checked" : ""}> Add date</label></div></div></div><div class="inline editor-utilities"><button class="link" id="reset">Reset photo</button><button class="link" id="retake">Retake</button><label class="link" style="cursor:pointer">Replace photo<input id="replace" type="file" accept="image/*" hidden></label></div><div id="error" class="error" role="alert"></div><div class="actions">${button("back", "Back")}${button("print", "Print my memories →", "primary")}</div></div></div>`;
   $("#caption").value = state.caption;
   if(!state.frame.footer){
     for(const id of ["caption","date","sticker"])$("#"+id).disabled=true;
@@ -451,13 +452,70 @@ function edit() {
     }
   }
   draw();
-  stage.querySelectorAll("[data-thumb]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        selected = +b.dataset.thumb;
-        edit();
-      }),
-  );
+  let reorderSource = -1, reorderMoved = false;
+  const thumbButtons = [...stage.querySelectorAll(".reorder-thumbs [data-thumb]")];
+  const swapPhotos = (from, to) => {
+    if (from < 0 || to < 0 || from === to) return;
+    [state.photos[from], state.photos[to]] = [state.photos[to], state.photos[from]];
+    [state.edits[from], state.edits[to]] = [state.edits[to], state.edits[from]];
+    selected = to;
+    edit();
+  };
+  thumbButtons.forEach((b) => {
+    b.onclick = () => {
+      if (reorderMoved) { reorderMoved = false; return; }
+      selected = +b.dataset.thumb;
+      edit();
+    };
+    b.ondragstart = (event) => {
+      reorderSource = +b.dataset.thumb;
+      b.classList.add("dragging");
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(reorderSource));
+    };
+    b.ondragend = () => {
+      b.classList.remove("dragging");
+      thumbButtons.forEach((x) => x.classList.remove("drag-over"));
+      reorderSource = -1;
+    };
+    b.ondragover = (event) => {
+      event.preventDefault();
+      b.classList.add("drag-over");
+      event.dataTransfer.dropEffect = "move";
+    };
+    b.ondragleave = () => b.classList.remove("drag-over");
+    b.ondrop = (event) => {
+      event.preventDefault();
+      b.classList.remove("drag-over");
+      const from = reorderSource >= 0 ? reorderSource : Number(event.dataTransfer.getData("text/plain"));
+      swapPhotos(from, +b.dataset.thumb);
+    };
+    let touchStart = -1;
+    b.onpointerdown = (event) => {
+      if (event.pointerType === "mouse") return;
+      touchStart = +b.dataset.thumb;
+      reorderSource = touchStart;
+      reorderMoved = false;
+      b.classList.add("dragging");
+      try { b.setPointerCapture(event.pointerId); } catch {}
+    };
+    b.onpointermove = (event) => {
+      if (event.pointerType === "mouse" || touchStart < 0) return;
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".reorder-thumbs [data-thumb]");
+      thumbButtons.forEach((x) => x.classList.toggle("drag-over", x === target && x !== b));
+      if (target && target !== b) reorderMoved = true;
+    };
+    const finishTouchReorder = (event) => {
+      if (event.pointerType === "mouse" || touchStart < 0) return;
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".reorder-thumbs [data-thumb]");
+      b.classList.remove("dragging");
+      thumbButtons.forEach((x) => x.classList.remove("drag-over"));
+      const from = touchStart; touchStart = -1; reorderSource = -1;
+      if (target && +target.dataset.thumb !== from) { reorderMoved = true; swapPhotos(from, +target.dataset.thumb); }
+    };
+    b.onpointerup = finishTouchReorder;
+    b.onpointercancel = finishTouchReorder;
+  });
   stage.querySelectorAll("[data-editor-tab]").forEach((tab)=>tab.onclick=()=>{
     const name=tab.dataset.editorTab;
     stage.querySelectorAll("[data-editor-tab]").forEach((x)=>x.classList.toggle("active",x===tab));
@@ -613,6 +671,44 @@ function collect() {
     }
   });
 }
+const standaloneMode = () => window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true;
+function homeButtonUI(){
+  const b=$("#addHome");
+  if(!b)return;
+  if(standaloneMode()){ b.hidden=true; return; }
+  b.hidden=false; b.textContent="Add to Home Screen";
+}
+window.addEventListener("beforeinstallprompt",(event)=>{
+  event.preventDefault();
+  deferredHomePrompt=event;
+  homeButtonUI();
+});
+window.addEventListener("appinstalled",()=>{
+  deferredHomePrompt=null;
+  homeButtonUI();
+  toast("Memoroll was added to your Home Screen.");
+});
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+}
+homeButtonUI();
+bind("addHome",async()=>{
+  audio.unlock();
+  if(standaloneMode()){ toast("Memoroll is already on your Home Screen."); return; }
+  if(deferredHomePrompt){
+    deferredHomePrompt.prompt();
+    try{ await deferredHomePrompt.userChoice; }catch{}
+    deferredHomePrompt=null;
+    homeButtonUI();
+    return;
+  }
+  const isiPhone=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if(isiPhone){
+    modal('<h2>Add to Home Screen</h2><p>In Safari, tap the <b>Share</b> button, then choose <b>Add to Home Screen</b>.</p>');
+  }else{
+    modal('<h2>Add to Home Screen</h2><p>Open your browser menu and choose <b>Add to Home Screen</b>. If the option is not shown yet, refresh this page once.</p>');
+  }
+});
 function soundUI() {
   $("#sound").textContent = sound ? "♫ Sound on" : "♫ Sound off";
   $("#sound").setAttribute("aria-pressed", sound);
