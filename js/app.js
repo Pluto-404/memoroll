@@ -45,15 +45,26 @@ const fresh = () => ({
 });
 let state = fresh();
 function applyFrame(frame) {
-  const count=frame.slots.length;
-  state.photos=Array.from({length:count},(_,i)=>state.photos[i]||null);
-  state.edits=Array.from({length:count},(_,i)=>state.edits[i]||defaultEdit());
-  state.frame=frame;
-  selected=Math.min(selected,count-1);
-  retake=-1;
-  save("frame",frame.id);
+  const count = frame.slots.length;
+  state.photos = Array.from(
+    { length: count },
+    (_, i) => state.photos[i] || null,
+  );
+  state.edits = Array.from(
+    { length: count },
+    (_, i) => state.edits[i] || defaultEdit(),
+  );
+  state.frame = frame;
+  selected = Math.min(selected, count - 1);
+  retake = -1;
+  save("frame", frame.id);
 }
-function hasPhotos(){return state.photos.length===state.frame.slots?.length&&state.photos.every(Boolean);}
+function hasPhotos() {
+  return (
+    state.photos.length === state.frame.slots?.length &&
+    state.photos.every(Boolean)
+  );
+}
 
 const names = [
   "Welcome",
@@ -130,8 +141,9 @@ const openFrameSheet = (current, onPick) => {
   const dialog = $("#frameSheet");
   const list = $("#frameOptions");
   list.innerHTML = frames
-    .map((frame, index) =>
-      `<button type="button" class="frame-option ${frame === current ? "selected" : ""}" data-frame-option="${index}"><img src="${frameSrc(frame)}" alt=""><span>${frame.name}</span>${frame === current ? "<b>✓</b>" : ""}</button>`,
+    .map(
+      (frame, index) =>
+        `<button type="button" class="frame-option ${frame === current ? "selected" : ""}" data-frame-option="${index}"><img src="${frameSrc(frame)}" alt=""><span>${frame.name}</span>${frame === current ? "<b>✓</b>" : ""}</button>`,
     )
     .join("");
   list.querySelectorAll("[data-frame-option]").forEach((button) => {
@@ -189,8 +201,39 @@ function welcome() {
     go(1);
   });
 }
+function frameCategory(frame) {
+  const id = (frame.id || "").toLowerCase(),
+    name = (frame.name || "").toLowerCase();
+  if (id === "no-frame" || name.includes("no frame")) return "No Frame";
+  if (id.includes("duo") || name.includes("duo")) return "Duo";
+  if (id.includes("single") || name.includes("single")) return "Single";
+  if (id.includes("grid") || name.includes("grid")) return "Grid";
+  if (id.includes("y2k") || name.includes("y2k")) return "Y2K";
+  return "Classic";
+}
 function choose() {
-  stage.innerHTML = `<div class="split">${machine(`<img class="frame-preview" src="${frameSrc(state.frame)}" alt="${state.frame.name} preview">`, true)}<div class="copy"><p class="eyebrow">01 / PICK YOUR MOOD</p><h2>Choose your frame.</h2><p>${state.frame.description}</p><div class="frame-picker">${frames.map((f, i) => `<button class="frame-choice ${state.frame === f ? "selected" : ""}" data-frame="${i}" aria-pressed="${state.frame === f}"><img src="${frameSrc(f)}" alt=""><span>${f.name}</span></button>`).join("")}</div><div class="inline">${button("prev", "← Previous")}${button("next", "Next →")}${button("preview", "⛶ Preview")}</div><div class="actions">${button("back", "Back")}${button("use", "Use this frame →", "primary")}</div></div></div>`;
+  const categories = [
+    "All",
+    "Classic",
+    "Y2K",
+    "Grid",
+    "Single",
+    "Duo",
+    "No Frame",
+  ];
+  stage.innerHTML = `<div class="split frame-stage">${machine(`<img class="frame-preview" src="${frameSrc(state.frame)}" alt="${state.frame.name} preview">`, true)}<div class="copy frame-copy"><p class="eyebrow">01 / PICK YOUR MOOD</p><h2>Choose your frame.</h2><p>${state.frame.description}</p><div class="frame-categories" aria-label="Frame categories">${categories.map((c, i) => `<button class="frame-cat ${i === 0 ? "active" : ""}" data-cat="${c}">${c}</button>`).join("")}</div><div class="frame-picker">${frames.map((f, i) => `<button class="frame-choice ${state.frame === f ? "selected" : ""}" data-frame="${i}" data-category="${frameCategory(f)}" aria-pressed="${state.frame === f}"><span class="frame-check">✓</span><img src="${frameSrc(f)}" alt=""><span>${f.name}</span></button>`).join("")}</div><div class="inline">${button("prev", "← Previous")}${button("next", "Next →")}${button("preview", "⛶ Preview")}</div><div class="actions">${button("back", "Back")}${button("use", "Use this frame →", "primary")}</div></div></div>`;
+  stage.querySelectorAll("[data-cat]").forEach(
+    (cat) =>
+      (cat.onclick = () => {
+        stage
+          .querySelectorAll("[data-cat]")
+          .forEach((b) => b.classList.toggle("active", b === cat));
+        const value = cat.dataset.cat;
+        stage.querySelectorAll(".frame-choice").forEach((card) => {
+          card.hidden = value !== "All" && card.dataset.category !== value;
+        });
+      }),
+  );
   function pick(i) {
     state.frame = frames[(i + frames.length) % frames.length];
     choose();
@@ -207,16 +250,30 @@ function choose() {
   );
   bind("back", () => go(0));
   bind("use", async () => {
-    const t=token, target=state.frame, control=$("#use");
-    control.disabled=true;
+    const t = token,
+      target = state.frame,
+      control = $("#use");
+    control.disabled = true;
     try {
       await getFrame(target);
-      if(t!==token||target!==state.frame||control!==$("#use"))return;
-      if(state.photos.slice(target.slots.length).some(Boolean)&&!(await askConfirm("Change frame?", "This frame has fewer slots. Extra photos will be removed.", "Change frame")))return;
+      if (t !== token || target !== state.frame || control !== $("#use"))
+        return;
+      if (
+        state.photos.slice(target.slots.length).some(Boolean) &&
+        !(await askConfirm(
+          "Change frame?",
+          "This frame has fewer slots. Extra photos will be removed.",
+          "Change frame",
+        ))
+      )
+        return;
       applyFrame(target);
       go(2);
-    } catch(e) {if(t===token&&control===$("#use"))toast(e.message);}
-    finally {if(control===$("#use"))control.disabled=false;}
+    } catch (e) {
+      if (t === token && control === $("#use")) toast(e.message);
+    } finally {
+      if (control === $("#use")) control.disabled = false;
+    }
   });
 }
 function enter() {
@@ -255,7 +312,7 @@ function fillThumbs() {
   });
 }
 function cameraView() {
-  stage.innerHTML = `<div class="capture-layout"><div class="machine camera-machine"><div class="marquee">✦ READY, SET, POSE! ✦</div><div class="camera-screen"><video id="video" autoplay muted playsinline></video><div class="live">● LIVE BOOTH</div><div class="screen-message" id="screenMsg">Allow camera access to enter the booth.</div><div class="count" id="count"></div><div class="flash" id="flash"></div></div><div class="thumbs">${thumbs()}</div><div class="machine-bottom"><span>SESSION ${state.session}</span><span id="progress">${retake >= 0 ? "RETAKE " + (retake + 1)  : state.photos.length + " SHOTS"}</span></div></div><div class="panel"><p class="eyebrow">03 / LIVE BOOTH</p><h2>${retake >= 0 ? "One more pose." : "Ready to pose?"}</h2><p>Look at the camera, relax your shoulders, and change your pose between shots.</p><label class="field">Countdown<select id="seconds">${[3, 5, 10].map((s) => `<option value="${s}" ${s === seconds ? "selected" : ""}>${s} seconds</option>`).join("")}</select></label><label class="field">Camera<select id="facing"><option value="user" ${facing === "user" ? "selected" : ""}>Front camera</option><option value="environment" ${facing === "environment" ? "selected" : ""}>Back camera</option></select></label><div class="inline"><label><input type="checkbox" id="mirror" ${mirror ? "checked" : ""}> Mirror photo</label></div><p class="hint">Pose ideas: smile · peace sign · look away · silly face.</p><div id="error" class="error" role="alert"></div><div class="actions">${button("enable", "Enable camera")}${button("shoot", "Start capture", "primary")}${button("back", "Back")}</div><button class="link" id="switch">Use gallery instead</button></div></div>`;
+  stage.innerHTML = `<div class="capture-layout"><div class="machine camera-machine"><div class="marquee">✦ READY, SET, POSE! ✦</div><div class="camera-screen"><video id="video" autoplay muted playsinline></video><div class="live">● LIVE BOOTH</div><div class="screen-message" id="screenMsg">Allow camera access to enter the booth.</div><div class="count" id="count"></div><div class="flash" id="flash"></div></div><div class="thumbs">${thumbs()}</div><div class="machine-bottom"><span>SESSION ${state.session}</span><span id="progress">${retake >= 0 ? "RETAKE " + (retake + 1) : state.photos.length + " SHOTS"}</span></div></div><div class="panel"><p class="eyebrow">03 / LIVE BOOTH</p><h2>${retake >= 0 ? "One more pose." : "Ready to pose?"}</h2><p>Look at the camera, relax your shoulders, and change your pose between shots.</p><label class="field">Countdown<select id="seconds">${[3, 5, 10].map((s) => `<option value="${s}" ${s === seconds ? "selected" : ""}>${s} seconds</option>`).join("")}</select></label><label class="field">Camera<select id="facing"><option value="user" ${facing === "user" ? "selected" : ""}>Front camera</option><option value="environment" ${facing === "environment" ? "selected" : ""}>Back camera</option></select></label><div class="inline"><label><input type="checkbox" id="mirror" ${mirror ? "checked" : ""}> Mirror photo</label></div><p class="hint">Pose ideas: smile · peace sign · look away · silly face.</p><div id="error" class="error" role="alert"></div><div class="actions">${button("enable", "Enable camera")}${button("shoot", "Start capture", "primary")}${button("back", "Back")}</div><button class="link" id="switch">Use gallery instead</button></div></div>`;
   fillThumbs();
   $("#shoot").disabled = true;
   const video = $("#video");
@@ -319,7 +376,7 @@ function cameraView() {
     ["shoot", "enable", "seconds", "facing", "mirror"].forEach(
       (id) => ($("#" + id).disabled = true),
     );
-    const indices = retake >= 0 ? [retake] : state.photos.map((_,i)=>i);
+    const indices = retake >= 0 ? [retake] : state.photos.map((_, i) => i);
     try {
       for (const i of indices) {
         if (t !== token) return;
@@ -380,9 +437,13 @@ function gallery() {
     refresh();
     const t = token;
     try {
-      const targets = start === null
-        ? state.photos.map((p, i) => (p ? -1 : i)).filter((i) => i >= 0)
-        : Array.from({ length: state.photos.length - start }, (_, i) => start + i);
+      const targets =
+        start === null
+          ? state.photos.map((p, i) => (p ? -1 : i)).filter((i) => i >= 0)
+          : Array.from(
+              { length: state.photos.length - start },
+              (_, i) => start + i,
+            );
       const count = Math.min(files.length, targets.length);
       for (let j = 0; j < count; j++) {
         const photo = await loadImage(files[j]);
@@ -392,7 +453,9 @@ function gallery() {
         state.edits[target] = defaultEdit();
       }
       if (files.length > targets.length) {
-        toast(`Only ${targets.length} empty slot${targets.length === 1 ? "" : "s"} available.`);
+        toast(
+          `Only ${targets.length} empty slot${targets.length === 1 ? "" : "s"} available.`,
+        );
       }
       err("");
     } catch (e) {
@@ -415,55 +478,98 @@ function gallery() {
 }
 function edit() {
   if (!hasPhotos()) {
-    mode="gallery";
+    mode = "gallery";
     go(3);
     return;
   }
   const e = state.edits[selected];
-  stage.innerHTML = `<div class="editor"><div class="preview-side"><p class="eyebrow">YOUR PHOTO STRIP</p><div class="mobile-active-preview"><div class="active-preview-wrap"><canvas id="activePreviewCanvas" aria-label="Selected photo preview"></canvas></div><button type="button" class="link full-strip-toggle" id="fullStripToggle">View Full Strip</button></div><div class="canvas-wrap full-strip-wrap"><canvas id="previewCanvas" aria-label="Photo strip preview"></canvas></div><p class="hint">Drag a selected photo in the preview or use position sliders.</p></div><div class="panel editor-panel"><p class="eyebrow">04 / MAKE IT YOURS</p><h2>Little finishing touches.</h2><div class="thumbs reorder-thumbs">${state.photos.map((_, i) => `<button class="thumb ${i === selected ? "selected" : ""}" draggable="true" data-thumb="${i}" aria-label="Edit photo ${i + 1}; drag to reorder"></button>`).join("")}</div>${state.photos.length > 1 ? `<p class="hint reorder-hint">Drag photos to change their order.</p>` : ""}<div class="editor-tabs" role="tablist"><button type="button" class="editor-tab active" data-editor-tab="adjust">Adjust</button><button type="button" class="editor-tab" data-editor-tab="style">Style</button><button type="button" class="editor-tab" data-editor-tab="text">Text</button></div><div class="edit-grid"><div class="edit-group active" data-edit-group="adjust"><label class="field">Zoom<input id="zoom" type="range" min="1" max="3" step=".05" value="${e.zoom}"></label><label class="field">Rotate<input id="rotation" type="range" min="-180" max="180" step="1" value="${e.rotation}"></label><label class="field">Horizontal position<input id="x" type="range" min="-100" max="100" value="${e.x}"></label><label class="field">Vertical position<input id="y" type="range" min="-100" max="100" value="${e.y}"></label><label class="field"><span class="field-row"><span>Brightness</span><output id="brightnessValue">${e.brightness ?? 0}</output></span><input id="brightness" type="range" min="-40" max="40" step="1" value="${e.brightness ?? 0}"></label><label class="field"><span class="field-row"><span>Contrast</span><output id="contrastValue">${e.contrast ?? 0}</output></span><input id="contrast" type="range" min="-40" max="40" step="1" value="${e.contrast ?? 0}"></label></div><div class="edit-group" data-edit-group="style"><div class="field filter-field"><span>Filter</span><select id="filter">${Object.keys(filters).map((f) => `<option ${f === e.filter ? "selected" : ""}>${f}</option>`).join("")}</select><button type="button" id="filterPicker" class="select-replacement" aria-haspopup="dialog">${e.filter}<span>⌄</span></button></div><div class="field frame-field"><span>Frame</span><select id="frame">${frames.map((f, i) => `<option value="${i}" ${f === state.frame ? "selected" : ""}>${f.name}</option>`).join("")}</select><button type="button" id="framePickerMobile" class="select-replacement" aria-haspopup="dialog">${state.frame.name}<span>⌄</span></button></div></div><div class="edit-group" data-edit-group="text"><label class="field">Caption<input type="text" id="caption" maxlength="42" placeholder="A little memory…"></label><label class="field">Sticker<select id="sticker">${["", "✦", "♡", "☾", "★", "✿", "☺"].map((s) => `<option value="${s}" ${s === state.sticker ? "selected" : ""}>${s || "None"}</option>`).join("")}</select></label><div class="inline text-tools"><label><input type="checkbox" id="date" ${state.date ? "checked" : ""}> Add date</label></div></div></div><div class="inline editor-utilities"><button class="link" id="reset">Reset photo</button><button class="link" id="retake">Retake</button><label class="link" style="cursor:pointer">Replace photo<input id="replace" type="file" accept="image/*" hidden></label></div><div id="error" class="error" role="alert"></div><div class="actions">${button("back", "Back")}${button("print", "Print my memories →", "primary")}</div></div></div>`;
+  stage.innerHTML = `<div class="editor"><div class="preview-side"><p class="eyebrow">YOUR PHOTO STRIP</p><div class="mobile-active-preview"><div class="active-preview-wrap"><canvas id="activePreviewCanvas" aria-label="Selected photo preview"></canvas></div><button type="button" class="link full-strip-toggle" id="fullStripToggle">View Full Strip</button></div><div class="canvas-wrap full-strip-wrap"><canvas id="previewCanvas" aria-label="Photo strip preview"></canvas></div><p class="hint">Drag a selected photo in the preview or use position sliders.</p></div><div class="panel editor-panel"><p class="eyebrow">04 / MAKE IT YOURS</p><h2>Little finishing touches.</h2><div class="thumbs reorder-thumbs">${state.photos.map((_, i) => `<button class="thumb ${i === selected ? "selected" : ""}" draggable="true" data-thumb="${i}" aria-label="Edit photo ${i + 1}; drag to reorder"></button>`).join("")}</div>${state.photos.length > 1 ? `<p class="hint reorder-hint">Drag photos to change their order.</p>` : ""}<div class="editor-tabs" role="tablist"><button type="button" class="editor-tab active" data-editor-tab="adjust">Adjust</button><button type="button" class="editor-tab" data-editor-tab="style">Style</button><button type="button" class="editor-tab" data-editor-tab="text">Text</button></div><div class="edit-grid"><div class="edit-group active" data-edit-group="adjust"><label class="field">Zoom<input id="zoom" type="range" min="1" max="3" step=".05" value="${e.zoom}"></label><label class="field">Rotate<input id="rotation" type="range" min="-180" max="180" step="1" value="${e.rotation}"></label><label class="field">Horizontal position<input id="x" type="range" min="-100" max="100" value="${e.x}"></label><label class="field">Vertical position<input id="y" type="range" min="-100" max="100" value="${e.y}"></label><label class="field"><span class="field-row"><span>Brightness</span><output id="brightnessValue">${e.brightness ?? 0}</output></span><input id="brightness" type="range" min="-40" max="40" step="1" value="${e.brightness ?? 0}"></label><label class="field"><span class="field-row"><span>Contrast</span><output id="contrastValue">${e.contrast ?? 0}</output></span><input id="contrast" type="range" min="-40" max="40" step="1" value="${e.contrast ?? 0}"></label></div><div class="edit-group" data-edit-group="style"><div class="field filter-field"><span>Filter</span><select id="filter">${Object.keys(
+    filters,
+  )
+    .map((f) => `<option ${f === e.filter ? "selected" : ""}>${f}</option>`)
+    .join(
+      "",
+    )}</select><button type="button" id="filterPicker" class="select-replacement" aria-haspopup="dialog">${e.filter}<span>⌄</span></button></div><div class="field frame-field"><span>Frame</span><select id="frame">${frames.map((f, i) => `<option value="${i}" ${f === state.frame ? "selected" : ""}>${f.name}</option>`).join("")}</select><button type="button" id="framePickerMobile" class="select-replacement" aria-haspopup="dialog">${state.frame.name}<span>⌄</span></button></div></div><div class="edit-group" data-edit-group="text"><label class="field">Caption<input type="text" id="caption" maxlength="42" placeholder="A little memory…"></label><label class="field">Sticker<select id="sticker">${["", "✦", "♡", "☾", "★", "✿", "☺"].map((s) => `<option value="${s}" ${s === state.sticker ? "selected" : ""}>${s || "None"}</option>`).join("")}</select></label><div class="inline text-tools"><label><input type="checkbox" id="date" ${state.date ? "checked" : ""}> Add date</label></div></div></div><div class="inline editor-utilities"><button class="link" id="reset">Reset photo</button><button class="link" id="retake">Retake</button><label class="link" style="cursor:pointer">Replace photo<input id="replace" type="file" accept="image/*" hidden></label></div><div id="error" class="error" role="alert"></div><div class="actions">${button("back", "Back")}${button("print", "Print my memories →", "primary")}</div></div></div>`;
   $("#caption").value = state.caption;
-  if(!state.frame.footer){
-    for(const id of ["caption","date","sticker"])$("#"+id).disabled=true;
-    const hint=document.createElement("p");hint.className="hint";hint.textContent="This frame has no footer space for a caption, date or sticker.";
+  if (!state.frame.footer) {
+    for (const id of ["caption", "date", "sticker"])
+      $("#" + id).disabled = true;
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent =
+      "This frame has no footer space for a caption, date or sticker.";
     $("#error").before(hint);
   }
   fillThumbs();
   const t = token,
     canvas = $("#previewCanvas"),
     activeCanvas = $("#activePreviewCanvas");
-  let renderID = 0, changingFrame=false;
-  function drawActivePreview(){
-    if(!activeCanvas || !canvas.width || !state.frame.slots[selected]) return;
-    const slot=state.frame.slots[selected], sx=canvas.width/state.frame.width, sy=canvas.height/state.frame.height;
-    const x=Math.max(0,Math.round(slot.x*sx)), y=Math.max(0,Math.round(slot.y*sy));
-    const w=Math.max(1,Math.min(canvas.width-x,Math.round(slot.w*sx))), h=Math.max(1,Math.min(canvas.height-y,Math.round(slot.h*sy)));
-    const maxW=760, scale=Math.min(1,maxW/w);
-    activeCanvas.width=Math.max(1,Math.round(w*scale)); activeCanvas.height=Math.max(1,Math.round(h*scale));
-    const ac=activeCanvas.getContext("2d"); ac.clearRect(0,0,activeCanvas.width,activeCanvas.height); ac.imageSmoothingEnabled=true; ac.imageSmoothingQuality="high";
-    ac.drawImage(canvas,x,y,w,h,0,0,activeCanvas.width,activeCanvas.height);
+  let renderID = 0,
+    changingFrame = false;
+  function drawActivePreview() {
+    if (!activeCanvas || !canvas.width || !state.frame.slots[selected]) return;
+    const slot = state.frame.slots[selected],
+      sx = canvas.width / state.frame.width,
+      sy = canvas.height / state.frame.height;
+    const x = Math.max(0, Math.round(slot.x * sx)),
+      y = Math.max(0, Math.round(slot.y * sy));
+    const w = Math.max(1, Math.min(canvas.width - x, Math.round(slot.w * sx))),
+      h = Math.max(1, Math.min(canvas.height - y, Math.round(slot.h * sy)));
+    const maxW = 760,
+      scale = Math.min(1, maxW / w);
+    activeCanvas.width = Math.max(1, Math.round(w * scale));
+    activeCanvas.height = Math.max(1, Math.round(h * scale));
+    const ac = activeCanvas.getContext("2d");
+    ac.clearRect(0, 0, activeCanvas.width, activeCanvas.height);
+    ac.imageSmoothingEnabled = true;
+    ac.imageSmoothingQuality = "high";
+    ac.drawImage(
+      canvas,
+      x,
+      y,
+      w,
+      h,
+      0,
+      0,
+      activeCanvas.width,
+      activeCanvas.height,
+    );
   }
   async function draw() {
     const id = ++renderID;
     try {
       const f = await getFrame(state.frame);
-      if (t === token && id === renderID && canvas.isConnected) {render(canvas, state, f, 0.35); drawActivePreview(); err("");}
-    } catch(e) {
+      if (t === token && id === renderID && canvas.isConnected) {
+        render(canvas, state, f, 0.35);
+        drawActivePreview();
+        err("");
+      }
+    } catch (e) {
       if (t === token && canvas.isConnected) err(e.message);
     }
   }
   draw();
-  let reorderSource = -1, reorderMoved = false;
-  const thumbButtons = [...stage.querySelectorAll(".reorder-thumbs [data-thumb]")];
+  let reorderSource = -1,
+    reorderMoved = false;
+  const thumbButtons = [
+    ...stage.querySelectorAll(".reorder-thumbs [data-thumb]"),
+  ];
   const swapPhotos = (from, to) => {
     if (from < 0 || to < 0 || from === to) return;
-    [state.photos[from], state.photos[to]] = [state.photos[to], state.photos[from]];
+    [state.photos[from], state.photos[to]] = [
+      state.photos[to],
+      state.photos[from],
+    ];
     [state.edits[from], state.edits[to]] = [state.edits[to], state.edits[from]];
     selected = to;
     edit();
   };
   thumbButtons.forEach((b) => {
     b.onclick = () => {
-      if (reorderMoved) { reorderMoved = false; return; }
+      if (reorderMoved) {
+        reorderMoved = false;
+        return;
+      }
       selected = +b.dataset.thumb;
       edit();
     };
@@ -487,7 +593,10 @@ function edit() {
     b.ondrop = (event) => {
       event.preventDefault();
       b.classList.remove("drag-over");
-      const from = reorderSource >= 0 ? reorderSource : Number(event.dataTransfer.getData("text/plain"));
+      const from =
+        reorderSource >= 0
+          ? reorderSource
+          : Number(event.dataTransfer.getData("text/plain"));
       swapPhotos(from, +b.dataset.thumb);
     };
     let touchStart = -1;
@@ -497,33 +606,58 @@ function edit() {
       reorderSource = touchStart;
       reorderMoved = false;
       b.classList.add("dragging");
-      try { b.setPointerCapture(event.pointerId); } catch {}
+      try {
+        b.setPointerCapture(event.pointerId);
+      } catch {}
     };
     b.onpointermove = (event) => {
       if (event.pointerType === "mouse" || touchStart < 0) return;
-      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".reorder-thumbs [data-thumb]");
-      thumbButtons.forEach((x) => x.classList.toggle("drag-over", x === target && x !== b));
+      const target = document
+        .elementFromPoint(event.clientX, event.clientY)
+        ?.closest(".reorder-thumbs [data-thumb]");
+      thumbButtons.forEach((x) =>
+        x.classList.toggle("drag-over", x === target && x !== b),
+      );
       if (target && target !== b) reorderMoved = true;
     };
     const finishTouchReorder = (event) => {
       if (event.pointerType === "mouse" || touchStart < 0) return;
-      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".reorder-thumbs [data-thumb]");
+      const target = document
+        .elementFromPoint(event.clientX, event.clientY)
+        ?.closest(".reorder-thumbs [data-thumb]");
       b.classList.remove("dragging");
       thumbButtons.forEach((x) => x.classList.remove("drag-over"));
-      const from = touchStart; touchStart = -1; reorderSource = -1;
-      if (target && +target.dataset.thumb !== from) { reorderMoved = true; swapPhotos(from, +target.dataset.thumb); }
+      const from = touchStart;
+      touchStart = -1;
+      reorderSource = -1;
+      if (target && +target.dataset.thumb !== from) {
+        reorderMoved = true;
+        swapPhotos(from, +target.dataset.thumb);
+      }
     };
     b.onpointerup = finishTouchReorder;
     b.onpointercancel = finishTouchReorder;
   });
-  stage.querySelectorAll("[data-editor-tab]").forEach((tab)=>tab.onclick=()=>{
-    const name=tab.dataset.editorTab;
-    stage.querySelectorAll("[data-editor-tab]").forEach((x)=>x.classList.toggle("active",x===tab));
-    stage.querySelectorAll("[data-edit-group]").forEach((x)=>x.classList.toggle("active",x.dataset.editGroup===name));
-  });
-  bind("fullStripToggle",()=>{
-    const side=stage.querySelector(".preview-side"), showing=side.classList.toggle("show-full-strip");
-    $("#fullStripToggle").textContent=showing?"Focus Selected Photo":"View Full Strip";
+  stage.querySelectorAll("[data-editor-tab]").forEach(
+    (tab) =>
+      (tab.onclick = () => {
+        const name = tab.dataset.editorTab;
+        stage
+          .querySelectorAll("[data-editor-tab]")
+          .forEach((x) => x.classList.toggle("active", x === tab));
+        stage
+          .querySelectorAll("[data-edit-group]")
+          .forEach((x) =>
+            x.classList.toggle("active", x.dataset.editGroup === name),
+          );
+      }),
+  );
+  bind("fullStripToggle", () => {
+    const side = stage.querySelector(".preview-side"),
+      showing = side.classList.toggle("show-full-strip");
+    $("#fullStripToggle").textContent = showing
+      ? "Focus Selected Photo"
+      : "View Full Strip";
   });
   ["zoom", "rotation", "x", "y", "brightness", "contrast"].forEach(
     (k) =>
@@ -555,16 +689,28 @@ function edit() {
     try {
       await getFrame(target);
       if (t !== token || !canvas.isConnected) return;
-      if (state.photos.slice(target.slots.length).some(Boolean) &&
-          !(await askConfirm("Change frame?", "This frame has fewer slots. Extra photos will be removed.", "Change frame"))) return;
+      if (
+        state.photos.slice(target.slots.length).some(Boolean) &&
+        !(await askConfirm(
+          "Change frame?",
+          "This frame has fewer slots. Extra photos will be removed.",
+          "Change frame",
+        ))
+      )
+        return;
       applyFrame(target);
-      if (!hasPhotos()) { mode = "gallery"; go(3); }
-      else edit();
+      if (!hasPhotos()) {
+        mode = "gallery";
+        go(3);
+      } else edit();
     } catch (e) {
       if (t === token && canvas.isConnected) err(e.message);
     } finally {
       if (canvas.isConnected) {
-        if (control) { control.disabled = false; control.value = frames.indexOf(state.frame); }
+        if (control) {
+          control.disabled = false;
+          control.value = frames.indexOf(state.frame);
+        }
         $("#print").disabled = false;
         changingFrame = false;
       }
@@ -595,13 +741,50 @@ function edit() {
     mode = "camera";
     go(3);
   });
-  $("#replace").onchange=async(v)=>{if(!v.target.files[0])return;try{state.photos[selected]=await loadImage(v.target.files[0]);state.edits[selected]=defaultEdit();edit();}catch(e){err(e.message)}};
+  $("#replace").onchange = async (v) => {
+    if (!v.target.files[0]) return;
+    try {
+      state.photos[selected] = await loadImage(v.target.files[0]);
+      state.edits[selected] = defaultEdit();
+      edit();
+    } catch (e) {
+      err(e.message);
+    }
+  };
   bind("back", () => go(3));
   bind("print", () => go(5));
-  let dragging=false,lastX=0,lastY=0;
-  canvas.onpointerdown=(v)=>{const r=canvas.getBoundingClientRect(),x=((v.clientX-r.left)/r.width)*state.frame.width,y=((v.clientY-r.top)/r.height)*state.frame.height,i=state.frame.slots.findIndex((s)=>x>=s.x&&x<=s.x+s.w&&y>=s.y&&y<=s.y+s.h);if(i>=0){selected=i;lastX=v.clientX;lastY=v.clientY;dragging=true;canvas.setPointerCapture(v.pointerId)}};
-  canvas.onpointermove=(v)=>{if(!dragging)return;const r=canvas.getBoundingClientRect(),slot=state.frame.slots[selected],edit=state.edits[selected],dx=(v.clientX-lastX)/r.width*state.frame.width,dy=(v.clientY-lastY)/r.height*state.frame.height;edit.x=Math.max(-100,Math.min(100,edit.x+dx/slot.w*100));edit.y=Math.max(-100,Math.min(100,edit.y+dy/slot.h*100));lastX=v.clientX;lastY=v.clientY;draw()};
-  canvas.onpointerup=canvas.onpointercancel=()=>dragging=false;
+  let dragging = false,
+    lastX = 0,
+    lastY = 0;
+  canvas.onpointerdown = (v) => {
+    const r = canvas.getBoundingClientRect(),
+      x = ((v.clientX - r.left) / r.width) * state.frame.width,
+      y = ((v.clientY - r.top) / r.height) * state.frame.height,
+      i = state.frame.slots.findIndex(
+        (s) => x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h,
+      );
+    if (i >= 0) {
+      selected = i;
+      lastX = v.clientX;
+      lastY = v.clientY;
+      dragging = true;
+      canvas.setPointerCapture(v.pointerId);
+    }
+  };
+  canvas.onpointermove = (v) => {
+    if (!dragging) return;
+    const r = canvas.getBoundingClientRect(),
+      slot = state.frame.slots[selected],
+      edit = state.edits[selected],
+      dx = ((v.clientX - lastX) / r.width) * state.frame.width,
+      dy = ((v.clientY - lastY) / r.height) * state.frame.height;
+    edit.x = Math.max(-100, Math.min(100, edit.x + (dx / slot.w) * 100));
+    edit.y = Math.max(-100, Math.min(100, edit.y + (dy / slot.h) * 100));
+    lastX = v.clientX;
+    lastY = v.clientY;
+    draw();
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => (dragging = false);
 }
 function printing() {
   stage.innerHTML = `<div class="split"><div class="machine printer"><div class="marquee">✦ PRINTING ✦</div><div class="paper-exit"><canvas id="paper"></canvas></div><div class="machine-bottom"><span><i class="lamp"></i> PRINT IN PROGRESS</span><span>${state.session}</span></div></div><div class="copy"><p class="eyebrow">05 / THE GOOD PART</p><h2>Printing your memories…</h2><p>Your little strip is coming out of the machine. No ink, no waiting in line, just good memories.</p>${button("skip", "Skip animation →")}</div></div>`;
@@ -663,7 +846,13 @@ function collect() {
   });
   bind("edit", () => go(4));
   bind("restart", async () => {
-    if (await askConfirm("Start a new session?", "Unsaved photos from this session will be cleared.", "Start new session")) {
+    if (
+      await askConfirm(
+        "Start a new session?",
+        "Unsaved photos from this session will be cleared.",
+        "Start new session",
+      )
+    ) {
       state = fresh();
       selected = 0;
       retake = -1;
@@ -671,42 +860,59 @@ function collect() {
     }
   });
 }
-const standaloneMode = () => window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true;
-function homeButtonUI(){
-  const b=$("#addHome");
-  if(!b)return;
-  if(standaloneMode()){ b.hidden=true; return; }
-  b.hidden=false; b.textContent="Add to Home Screen";
+const standaloneMode = () =>
+  window.matchMedia?.("(display-mode: standalone)")?.matches ||
+  window.navigator.standalone === true;
+function homeButtonUI() {
+  const b = $("#addHome");
+  if (!b) return;
+  if (standaloneMode()) {
+    b.hidden = true;
+    return;
+  }
+  b.hidden = false;
+  b.textContent = "Add to Home Screen";
 }
-window.addEventListener("beforeinstallprompt",(event)=>{
+window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
-  deferredHomePrompt=event;
+  deferredHomePrompt = event;
   homeButtonUI();
 });
-window.addEventListener("appinstalled",()=>{
-  deferredHomePrompt=null;
+window.addEventListener("appinstalled", () => {
+  deferredHomePrompt = null;
   homeButtonUI();
   toast("Memoroll was added to your Home Screen.");
 });
-if("serviceWorker" in navigator){
-  window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () =>
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {}),
+  );
 }
 homeButtonUI();
-bind("addHome",async()=>{
+bind("addHome", async () => {
   audio.unlock();
-  if(standaloneMode()){ toast("Memoroll is already on your Home Screen."); return; }
-  if(deferredHomePrompt){
+  if (standaloneMode()) {
+    toast("Memoroll is already on your Home Screen.");
+    return;
+  }
+  if (deferredHomePrompt) {
     deferredHomePrompt.prompt();
-    try{ await deferredHomePrompt.userChoice; }catch{}
-    deferredHomePrompt=null;
+    try {
+      await deferredHomePrompt.userChoice;
+    } catch {}
+    deferredHomePrompt = null;
     homeButtonUI();
     return;
   }
-  const isiPhone=/iPhone|iPad|iPod/i.test(navigator.userAgent);
-  if(isiPhone){
-    modal('<h2>Add to Home Screen</h2><p>In Safari, tap the <b>Share</b> button, then choose <b>Add to Home Screen</b>.</p>');
-  }else{
-    modal('<h2>Add to Home Screen</h2><p>Open your browser menu and choose <b>Add to Home Screen</b>. If the option is not shown yet, refresh this page once.</p>');
+  const isiPhone = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (isiPhone) {
+    modal(
+      "<h2>Add to Home Screen</h2><p>In Safari, tap the <b>Share</b> button, then choose <b>Add to Home Screen</b>.</p>",
+    );
+  } else {
+    modal(
+      "<h2>Add to Home Screen</h2><p>Open your browser menu and choose <b>Add to Home Screen</b>. If the option is not shown yet, refresh this page once.</p>",
+    );
   }
 });
 function soundUI() {
@@ -751,6 +957,27 @@ bind("privacy", () =>
 bind("close", () => $("#modal").close());
 bind("filterSheetClose", () => $("#filterSheet").close());
 bind("frameSheetClose", () => $("#frameSheet").close());
+const mobileMenuToggle = $("#mobileMenuToggle"),
+  headerMenu = $("#headerMenu");
+const closeMobileMenu = () => {
+  if (!mobileMenuToggle || !headerMenu) return;
+  headerMenu.classList.remove("open");
+  mobileMenuToggle.setAttribute("aria-expanded", "false");
+};
+if (mobileMenuToggle && headerMenu) {
+  mobileMenuToggle.onclick = (event) => {
+    event.stopPropagation();
+    const open = headerMenu.classList.toggle("open");
+    mobileMenuToggle.setAttribute("aria-expanded", String(open));
+  };
+  headerMenu.addEventListener("click", (event) => {
+    if (event.target.closest("button")) closeMobileMenu();
+  });
+  document.addEventListener("click", (event) => {
+    if (!headerMenu.contains(event.target) && event.target !== mobileMenuToggle)
+      closeMobileMenu();
+  });
+}
 document.addEventListener(
   "click",
   (event) => {

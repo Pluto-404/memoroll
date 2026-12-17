@@ -1,9 +1,13 @@
 import { render, getFrame } from "./editor.js";
 export async function makeBlob(state, type = "image/png") {
   const c = document.createElement("canvas");
-  const snapshot={...state,photos:[...state.photos],edits:state.edits.map(e=>({...e}))};
-  const frameImage=await getFrame(snapshot.frame);
-  render(c,snapshot,frameImage,1);
+  const snapshot = {
+    ...state,
+    photos: [...state.photos],
+    edits: state.edits.map((e) => ({ ...e })),
+  };
+  const frameImage = await getFrame(snapshot.frame);
+  render(c, snapshot, frameImage, 1);
   const blob = await new Promise((resolve) => c.toBlob(resolve, type, 0.94));
   c.width = c.height = 1;
   if (!blob) throw new Error("Export failed. Try again.");

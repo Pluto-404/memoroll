@@ -21,7 +21,15 @@
   <body>
     <header>
       <a class="brand" href="./">memoroll<span>✦</span></a>
-      <div class="header-right">
+      <button
+        id="mobileMenuToggle"
+        class="mobile-menu-toggle"
+        aria-label="Open menu"
+        aria-expanded="false"
+      >
+        ☰
+      </button>
+      <div class="header-right" id="headerMenu">
         <button id="sound" class="quiet" aria-pressed="true">♫ Sound on</button
         ><button id="music" class="quiet" aria-pressed="false">Music off</button
         ><button id="full" class="quiet">⛶ <span>Fullscreen</span></button
@@ -54,16 +62,34 @@
     <dialog id="filterSheet" class="filter-sheet">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-head">
-        <div><p class="eyebrow">PHOTO FILTER</p><h2>Pick a look.</h2></div>
-        <button id="filterSheetClose" class="close sheet-close" aria-label="Close">×</button>
+        <div>
+          <p class="eyebrow">PHOTO FILTER</p>
+          <h2>Pick a look.</h2>
+        </div>
+        <button
+          id="filterSheetClose"
+          class="close sheet-close"
+          aria-label="Close"
+        >
+          ×
+        </button>
       </div>
       <div id="filterOptions" class="filter-options"></div>
     </dialog>
     <dialog id="frameSheet" class="filter-sheet frame-sheet">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-head">
-        <div><p class="eyebrow">PHOTO FRAME</p><h2>Pick a frame.</h2></div>
-        <button id="frameSheetClose" class="close sheet-close" aria-label="Close">×</button>
+        <div>
+          <p class="eyebrow">PHOTO FRAME</p>
+          <h2>Pick a frame.</h2>
+        </div>
+        <button
+          id="frameSheetClose"
+          class="close sheet-close"
+          aria-label="Close"
+        >
+          ×
+        </button>
       </div>
       <div id="frameOptions" class="frame-options"></div>
     </dialog>

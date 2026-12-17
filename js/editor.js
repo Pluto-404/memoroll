@@ -51,19 +51,21 @@ export async function getFrame(frame) {
     frame.footer = null;
     return null;
   }
-  const key=frame.path;
+  const key = frame.path;
   if (!assets.has(key)) {
-    const pending=(async()=>{
-      const img=new Image();
-      img.src=frame.path;
+    const pending = (async () => {
+      const img = new Image();
+      img.src = frame.path;
       await img.decode();
-      return {img, geometry:detectSlots(img)};
+      return { img, geometry: detectSlots(img) };
     })();
-    assets.set(key,pending);
-    pending.catch(()=>{if(assets.get(key)===pending)assets.delete(key);});
+    assets.set(key, pending);
+    pending.catch(() => {
+      if (assets.get(key) === pending) assets.delete(key);
+    });
   }
-  const {img,geometry}=await assets.get(key);
-  Object.assign(frame,geometry);
+  const { img, geometry } = await assets.get(key);
+  Object.assign(frame, geometry);
   return img;
 }
 // Advanced presets run on the cropped photo only, before the PNG frame is drawn.
@@ -348,7 +350,7 @@ function filmFilter(ctx, r, scale, name) {
   ctx.putImageData(img, x, y);
 }
 export function render(canvas, state, frameImage, scale = 1) {
-  const {width:WIDTH,height:HEIGHT,footer}=state.frame;
+  const { width: WIDTH, height: HEIGHT, footer } = state.frame;
   canvas.width = Math.round(WIDTH * scale);
   canvas.height = Math.round(HEIGHT * scale);
   const c = canvas.getContext("2d");
@@ -356,9 +358,15 @@ export function render(canvas, state, frameImage, scale = 1) {
   c.fillStyle = "#fff";
   c.fillRect(0, 0, WIDTH, HEIGHT);
   state.frame.slots.forEach((slot, i) => {
-    const x=Math.round(slot.x*scale), y=Math.round(slot.y*scale);
-    const r={x:x/scale,y:y/scale,w:(Math.round((slot.x+slot.w)*scale)-x)/scale,h:(Math.round((slot.y+slot.h)*scale)-y)/scale};
-    if(r.w<=0||r.h<=0)return;
+    const x = Math.round(slot.x * scale),
+      y = Math.round(slot.y * scale);
+    const r = {
+      x: x / scale,
+      y: y / scale,
+      w: (Math.round((slot.x + slot.w) * scale) - x) / scale,
+      h: (Math.round((slot.y + slot.h) * scale) - y) / scale,
+    };
+    if (r.w <= 0 || r.h <= 0) return;
     const photo = state.photos[i],
       e = state.edits[i] || defaultEdit();
     c.save();
@@ -381,7 +389,13 @@ export function render(canvas, state, frameImage, scale = 1) {
       const presetFilter = filters[e.filter] || "none";
       const brightness = Math.max(0.1, 1 + (Number(e.brightness) || 0) / 100);
       const contrast = Math.max(0.1, 1 + (Number(e.contrast) || 0) / 100);
-      c.filter = [presetFilter !== "none" ? presetFilter : "", `brightness(${brightness})`, `contrast(${contrast})`].filter(Boolean).join(" ");
+      c.filter = [
+        presetFilter !== "none" ? presetFilter : "",
+        `brightness(${brightness})`,
+        `contrast(${contrast})`,
+      ]
+        .filter(Boolean)
+        .join(" ");
       c.drawImage(photo, -w / 2 + dx, -h / 2 + dy, w, h);
       c.filter = "none";
     }
@@ -390,20 +404,35 @@ export function render(canvas, state, frameImage, scale = 1) {
   });
   if (frameImage) c.drawImage(frameImage, 0, 0, WIDTH, HEIGHT);
   // Preserve the existing strip typography and fit other layout footers.
-  if(!footer)return;
-  c.fillStyle=state.frame.ink;
-  c.textAlign="center";
-  const classic=WIDTH===1200&&HEIGHT===3600&&footer.top<=3125;
-  const unit=Math.min(WIDTH,HEIGHT);
-  const base=classic?43:Math.min(unit*.036,footer.height*.15);
-  c.font=`bold ${base}px Georgia`;
-  if(state.caption)c.fillText(state.caption.slice(0,42),WIDTH/2,classic?3310:footer.top+footer.height*.56,WIDTH*.83);
-  if(state.date){
-    c.font=`${base*.70}px Arial`;
-    c.fillText(state.dateText,WIDTH/2,classic?3370:footer.top+footer.height*.74,WIDTH*.83);
+  if (!footer) return;
+  c.fillStyle = state.frame.ink;
+  c.textAlign = "center";
+  const classic = WIDTH === 1200 && HEIGHT === 3600 && footer.top <= 3125;
+  const unit = Math.min(WIDTH, HEIGHT);
+  const base = classic ? 43 : Math.min(unit * 0.036, footer.height * 0.15);
+  c.font = `bold ${base}px Georgia`;
+  if (state.caption)
+    c.fillText(
+      state.caption.slice(0, 42),
+      WIDTH / 2,
+      classic ? 3310 : footer.top + footer.height * 0.56,
+      WIDTH * 0.83,
+    );
+  if (state.date) {
+    c.font = `${base * 0.7}px Arial`;
+    c.fillText(
+      state.dateText,
+      WIDTH / 2,
+      classic ? 3370 : footer.top + footer.height * 0.74,
+      WIDTH * 0.83,
+    );
   }
-  if(state.sticker){
-    c.font=`${base*1.55}px Georgia`;
-    c.fillText(state.sticker,WIDTH/2,classic?3215:footer.top+footer.height*.34);
+  if (state.sticker) {
+    c.font = `${base * 1.55}px Georgia`;
+    c.fillText(
+      state.sticker,
+      WIDTH / 2,
+      classic ? 3215 : footer.top + footer.height * 0.34,
+    );
   }
 }

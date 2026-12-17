@@ -47,7 +47,8 @@ export function unlock() {
       ]) {
         const volume = audio.volume;
         audio.volume = 0;
-        audio.play()
+        audio
+          .play()
           .then(() => {
             audio.pause();
             audio.currentTime = 0;
